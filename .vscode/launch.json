@@ -1,0 +1,41 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "API Postgres",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build-api",
+      "program": "${workspaceFolder}/src/OperacoesPrediais.Api/bin/Debug/net8.0/OperacoesPrediais.Api.dll",
+      "cwd": "${workspaceFolder}/src/OperacoesPrediais.Api",
+      "serverReadyAction": {
+        "action": "openExternally",
+        "pattern": "\\bNow listening on:\\s+(https?://\\S+)",
+        "uriFormat": "%s/swagger"
+      },
+      "env": {
+        "ASPNETCORE_ENVIRONMENT": "Development",
+        "ASPNETCORE_URLS": "http://localhost:5080",
+        "Lab__RedisEnabled": "true"
+      }
+    },
+    {
+      "name": "Worker",
+      "type": "coreclr",
+      "request": "launch",
+      "preLaunchTask": "build-worker",
+      "program": "${workspaceFolder}/src/OperacoesPrediais.Worker/bin/Debug/net8.0/OperacoesPrediais.Worker.dll",
+      "cwd": "${workspaceFolder}/src/OperacoesPrediais.Worker",
+      "env": {
+        "DOTNET_ENVIRONMENT": "Development"
+      }
+    }
+  ],
+  "compounds": [
+    {
+      "name": "API Postgres + Worker",
+      "configurations": ["API Postgres", "Worker"],
+      "stopAll": true
+    }
+  ]
+}

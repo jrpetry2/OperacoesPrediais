@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Painel predial</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --fundo: #f4f1ea;
+      --tinta: #1c1915;
+      --papel: #fffdf8;
+      --linha: #d9d2c5;
+      --ok: #1f6b45;
+      --espera: #8a5a12;
+      --falha: #8d2b2b;
+      --destaque: #efe4cf;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font: 16px/1.45 "Segoe UI", sans-serif;
+      color: var(--tinta);
+      background: var(--fundo);
+    }
+    main { max-width: 1100px; margin: 0 auto; padding: 28px 20px 64px; }
+    h1 { font-size: 1.7rem; margin: 0 0 8px; }
+    h2 { font-size: 1.05rem; margin: 0 0 10px; }
+    h3 { font-size: 0.95rem; margin: 16px 0 8px; }
+    p { margin: 0; }
+    .intro { max-width: 72ch; margin-bottom: 8px; }
+    .topo { display: flex; justify-content: space-between; gap: 16px; align-items: end; margin-bottom: 18px; }
+    #status.ok { color: var(--ok); }
+    #status.falha { color: var(--falha); }
+    #aviso {
+      background: var(--destaque);
+      border: 1px solid var(--espera);
+      padding: 10px 12px;
+      margin-bottom: 16px;
+    }
+    .grade { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .cartao, .fila, .cheia {
+      background: var(--papel);
+      border: 1px solid var(--linha);
+      padding: 14px;
+    }
+    .cheia { border-color: var(--espera); background: #fff8ec; }
+    label { display: block; font-size: 0.85rem; margin: 10px 0 4px; }
+    input, select {
+      font: inherit;
+      width: 100%;
+      padding: 7px 8px;
+      border: 1px solid var(--linha);
+      background: #fff;
+      color: inherit;
+    }
+    .par { display: grid; grid-template-columns: 1fr 1fr auto; gap: 8px; align-items: end; margin-bottom: 8px; }
+    .acoes { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+    button {
+      font: inherit;
+      border: 1px solid var(--tinta);
+      background: var(--tinta);
+      color: var(--papel);
+      padding: 8px 12px;
+      cursor: pointer;
+    }
+    button.secundario, button.escolhido {
+      background: transparent;
+      color: var(--tinta);
+    }
+    button.escolhido { background: var(--destaque); }
+    button:disabled { opacity: 0.5; cursor: wait; }
+    .contrato {
+      display: block;
+      width: 100%;
+      text-align: left;
+      margin-bottom: 8px;
+      background: transparent;
+      color: inherit;
+    }
+    #lista-contratos { max-height: 420px; overflow: auto; }
+    .nome { font-family: Consolas, monospace; font-size: 0.82rem; color: #5c564c; margin: 2px 0 8px; }
+    .fila p, .cheia p { margin-top: 4px; }
+    #filas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    section { margin-top: 22px; }
+    pre {
+      margin: 10px 0 0;
+      padding: 10px;
+      background: #fff;
+      border: 1px solid var(--linha);
+      white-space: pre-wrap;
+      font: 0.86rem/1.4 Consolas, monospace;
+      min-height: 0;
+    }
+    pre:empty { display: none; }
+    table { width: 100%; border-collapse: collapse; background: var(--papel); }
+    th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--linha); font-size: 0.92rem; }
+    th { font-weight: 600; }
+    tr.pendente td:nth-child(3) { color: var(--espera); }
+    tr.feita td:nth-child(3) { color: var(--ok); }
+    td { font-family: Consolas, monospace; }
+    ol { margin: 0; padding-left: 1.2rem; }
+    li { margin: 6px 0; }
+    time { font-family: Consolas, monospace; color: #5c564c; }
+    .dica { color: #5c564c; font-size: 0.88rem; margin-top: 6px; }
+    @media (max-width: 800px) {
+      .grade, #filas { grid-template-columns: 1fr; }
+      .par { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="topo">
+      <div>
+        <h1>Operações prediais</h1>
+        <p class="intro">Crie um contrato, mude o status, compare as consultas e acompanhe a mensagem até o ack ou a DLQ.</p>
+      </div>
+      <p id="status">conectando…</p>
+    </div>
+    <p id="aviso" hidden></p>
+
+    <div class="grade">
+      <section class="cartao">
+        <h2>Novo contrato</h2>
+        <form id="form-contrato">
+          <label for="cliente">Cliente</label>
+          <input id="cliente" name="cliente" required value="Edifício Leste" />
+          <label for="valor">Valor mensal</label>
+          <input id="valor" name="valor" type="number" min="0.01" step="0.01" required value="1800" />
+          <label for="correlacao">Correlation id</label>
+          <input id="correlacao" name="correlacao" value="painel" />
+          <label>Unidades</label>
+          <div id="unidades">
+            <div class="par">
+              <input name="codigo" placeholder="Código" required value="101" />
+              <input name="bloco" placeholder="Bloco" value="A" />
+              <button type="button" class="secundario remover">Tirar</button>
+            </div>
+          </div>
+          <div class="acoes">
+            <button type="button" id="mais-unidade" class="secundario">Outra unidade</button>
+            <button type="submit">Criar contrato</button>
+          </div>
+        </form>
+        <pre id="erro-contrato"></pre>
+      </section>
+
+      <section class="cartao">
+        <h2>Contratos no Postgres</h2>
+        <div id="lista-contratos"></div>
+      </section>
+    </div>
+
+    <section class="cartao" id="painel-contrato" hidden>
+      <h2 id="titulo-contrato"></h2>
+      <p id="detalhe-contrato" class="dica"></p>
+      <div class="acoes">
+        <button type="button" id="status-inadimplente">Marcar inadimplente</button>
+        <button type="button" id="status-ativo" class="secundario">Marcar ativo</button>
+        <button type="button" id="versao" class="secundario">Comparar v1 e v2</button>
+      </div>
+      <pre id="resultado-versao"></pre>
+
+      <h3>Unidades</h3>
+      <p class="dica">N+1 faz uma consulta por unidade. Projeção faz uma. Cache repete a projeção só no primeiro miss.</p>
+      <div class="acoes">
+        <button type="button" data-modo="nplus1">N+1</button>
+        <button type="button" data-modo="projecao">Projeção</button>
+        <button type="button" data-modo="cache">Cache</button>
+        <button type="button" id="stampede" class="secundario">Stampede</button>
+      </div>
+      <pre id="resultado-unidades"></pre>
+
+      <h3>Chamado</h3>
+      <form id="form-chamado" class="par">
+        <select id="unidade-chamado"></select>
+        <input id="titulo-chamado" placeholder="Título" required value="Infiltração" />
+        <button type="submit">Abrir</button>
+      </form>
+
+      <h3>Lote de cobrança</h3>
+      <p class="dica">Contrato inadimplente usa a regra com multa de 2%. O lote abre um DbContext por item.</p>
+      <form id="form-lote" class="acoes">
+        <label for="paralelismo">Paralelismo</label>
+        <input id="paralelismo" type="number" min="1" max="8" value="2" style="width: 5rem" />
+        <button type="submit">Cobrar este contrato</button>
+      </form>
+      <pre id="resultado-lote"></pre>
+    </section>
+
+    <section>
+      <h2>Filas</h2>
+      <div class="acoes">
+        <button type="button" id="poison" class="secundario">Enviar poison</button>
+        <button type="button" id="plano" class="secundario">Plano do índice parcial</button>
+      </div>
+      <pre id="resultado-plano"></pre>
+      <div id="filas"></div>
+    </section>
+
+    <section>
+      <h2>O que acabou de acontecer</h2>
+      <ol id="linha"></ol>
+    </section>
+
+    <section>
+      <h2>Outbox</h2>
+      <table>
+        <thead>
+          <tr><th>Id</th><th>Tipo</th><th>Estado</th><th>Correlação</th><th>Criada</th></tr>
+        </thead>
+        <tbody id="outbox"></tbody>
+      </table>
+    </section>
+    <section>
+      <h2>Cobranças</h2>
+      <table>
+        <thead>
+          <tr><th>Mensagem</th><th>Regra</th><th>Valor</th><th>Criada</th></tr>
+        </thead>
+        <tbody id="cobrancas"></tbody>
+      </table>
+    </section>
+  </main>
+  <script src="/app.js"></script>
+</body>
+</html>

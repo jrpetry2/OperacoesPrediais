@@ -1,0 +1,27 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "build-api",
+      "command": "dotnet",
+      "type": "process",
+      "args": [
+        "build",
+        "${workspaceFolder}/src/OperacoesPrediais.Api/OperacoesPrediais.Api.csproj",
+        "--nologo"
+      ],
+      "problemMatcher": "$msCompile"
+    },
+    {
+      "label": "build-worker",
+      "command": "dotnet",
+      "type": "process",
+      "args": [
+        "build",
+        "${workspaceFolder}/src/OperacoesPrediais.Worker/OperacoesPrediais.Worker.csproj",
+        "--nologo"
+      ],
+      "problemMatcher": "$msCompile"
+    }
+  ]
+}
